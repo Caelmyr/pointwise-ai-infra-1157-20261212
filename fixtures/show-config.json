@@ -1,0 +1,11 @@
+{
+  "run": "show",
+  "heads": [
+    "plain",
+    "tuned"
+  ],
+  "profiles": [
+    "edge",
+    "wide"
+  ]
+}

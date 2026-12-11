@@ -1,0 +1,20 @@
+{
+  "host": "host",
+  "backing": {
+    "A": "6161",
+    "B": "6262",
+    "C": "6363",
+    "D": "6464"
+  },
+  "mapping": {
+    "e1": "A",
+    "e2": "B",
+    "w1": "C",
+    "w2": "D",
+    "lead": "A",
+    "sibling": "A",
+    "spare": "B"
+  },
+  "fill_budget": 2,
+  "rule_slots": 2
+}

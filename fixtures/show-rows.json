@@ -1,0 +1,103 @@
+[
+  {
+    "id": "edge1",
+    "profile": "edge",
+    "actual": 1,
+    "scores": {
+      "plain": 1,
+      "tuned": 2
+    },
+    "weight": 1
+  },
+  {
+    "id": "edge2",
+    "profile": "edge",
+    "actual": 2,
+    "scores": {
+      "plain": 2,
+      "tuned": 1
+    },
+    "weight": 1
+  },
+  {
+    "id": "edge3",
+    "profile": "edge",
+    "actual": 3,
+    "scores": {
+      "plain": 3,
+      "tuned": 3
+    },
+    "weight": 1
+  },
+  {
+    "id": "edge4",
+    "profile": "edge",
+    "actual": 4,
+    "scores": {
+      "plain": 4,
+      "tuned": 4
+    },
+    "weight": 1
+  },
+  {
+    "id": "wide1",
+    "profile": "wide",
+    "actual": 1,
+    "scores": {
+      "plain": 2,
+      "tuned": 1
+    },
+    "weight": 1
+  },
+  {
+    "id": "wide2",
+    "profile": "wide",
+    "actual": 2,
+    "scores": {
+      "plain": 3,
+      "tuned": 2
+    },
+    "weight": 1
+  },
+  {
+    "id": "wide3",
+    "profile": "wide",
+    "actual": 3,
+    "scores": {
+      "plain": 1,
+      "tuned": 3
+    },
+    "weight": 1
+  },
+  {
+    "id": "wide4",
+    "profile": "wide",
+    "actual": 4,
+    "scores": {
+      "plain": 4,
+      "tuned": 4
+    },
+    "weight": 1
+  },
+  {
+    "id": "padding",
+    "profile": "edge",
+    "actual": 1,
+    "scores": {
+      "plain": 1,
+      "tuned": 2
+    },
+    "weight": 50,
+    "masked": true
+  },
+  {
+    "id": "empty",
+    "profile": "wide",
+    "actual": 1,
+    "scores": {
+      "plain": 2,
+      "tuned": 1
+    },
+    "weight": 0
+  }
+]

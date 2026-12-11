@@ -1,0 +1,52 @@
+{
+  "run": "show",
+  "requests": [
+    {
+      "request": "edge-work",
+      "profile": "edge",
+      "heads": {
+        "plain": [
+          "e1",
+          "e2"
+        ],
+        "tuned": [
+          "e2",
+          "e1"
+        ]
+      },
+      "demand": "e1"
+    },
+    {
+      "request": "wide-work",
+      "profile": "wide",
+      "heads": {
+        "plain": [
+          "w2",
+          "w1"
+        ],
+        "tuned": [
+          "w1",
+          "w2"
+        ]
+      },
+      "demand": "w1"
+    },
+    {
+      "request": "alias-work",
+      "profile": "wide",
+      "heads": {
+        "plain": [
+          "spare",
+          "lead",
+          "sibling"
+        ],
+        "tuned": [
+          "lead",
+          "sibling",
+          "spare"
+        ]
+      },
+      "demand": "sibling"
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "run": "show",
+  "rule": "manual",
+  "selection": {
+    "edge": "tuned",
+    "wide": "tuned"
+  }
+}

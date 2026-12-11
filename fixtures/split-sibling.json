@@ -1,0 +1,8 @@
+{
+  "host": "host",
+  "expected": 1,
+  "event": "separate",
+  "logical": "sibling",
+  "physical": "E",
+  "hex": "6e65"
+}
