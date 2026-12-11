@@ -48,11 +48,11 @@ def advance(host, work, steps):
 
 
 def first_demand(host, work):
-    from ..cache.service import demand_probe
+    from ..cache.service import delivered_probe
 
     if work['demand'] is None:
         basis = work['basis']
-        read = demand_probe(host, basis['demand'])
+        read = delivered_probe(host, work, basis['demand'])
         work['demand'] = {'request': basis['request'], 'head': basis['head'], **read}
     return work['demand']
 

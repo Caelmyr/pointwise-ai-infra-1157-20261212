@@ -35,8 +35,9 @@ def prefetch(host, logical, reason):
     entry = transfer(host, physical, reason)
     if entry is None:
         return {'state': 'hold', 'basis': selected, 'remaining': capacity(host)}
-    return {'state': 'ready', 'basis': selected, 'hex': entry['hex'], 'fill': True,
-            'dma': entry['dma'], 'remaining': capacity(host)}
+    shared = entry.pop('shared', False)
+    return {'state': 'ready', 'basis': selected, 'hex': entry['hex'], 'fill': not shared,
+            'shared': shared, 'dma': entry['dma'], 'remaining': capacity(host)}
 
 
 def demand_probe(host, logical):
@@ -45,6 +46,14 @@ def demand_probe(host, logical):
         return {'state': 'miss', 'basis': selected, 'hex': None}
     entry = validate_resident(host, selected['physical'])
     return {'state': 'hit', 'basis': selected, 'hex': entry['hex'], 'dma': entry['dma']}
+
+
+def delivered_probe(host, work, logical):
+    """A demand read of a name the request already delivered keeps those bytes."""
+    for row in work['timeline']:
+        if row['basis']['logical'] == logical:
+            return {'state': 'hit', 'basis': row['basis'], 'hex': row['hex'], 'dma': row['dma']}
+    return demand_probe(host, logical)
 
 
 def require_loaded(host, plan):

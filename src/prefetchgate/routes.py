@@ -39,6 +39,7 @@ READS.update({
 WRITES = {
     'open': handler('catalog', 'open_run'), 'schedule': handler('catalog', 'schedule'), 'seal': handler('catalog', 'freeze'),
     'ingest': handler('samples', 'ingest'), 'fit': handler('pairfit', 'fit'), 'commission': handler('policies', 'commission'),
+    'deploy': handler('policies', 'deploy'),
     'manual': handler('policies', 'commission_manual'), 'host': handler('topology', 'provision'), 'split': handler('topology', 'split'),
     'warm': handler('cache', 'warm'), 'begin': handler('delivery', 'begin'), 'step': handler('delivery', 'step'), 'demand': handler('delivery', 'demand'),
 }

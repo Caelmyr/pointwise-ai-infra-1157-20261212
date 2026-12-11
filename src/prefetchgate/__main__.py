@@ -25,6 +25,9 @@ def main(argv=None):
         actions.add_parser(action).add_argument('body', nargs='?', default='{}')
     actions.add_parser('demo')
     actions.add_parser('routes')
+    scenarios = actions.add_parser('reproduce')
+    scenarios.add_argument('scenario', nargs='?', default='production',
+                           choices=['production', 'alias'])
     serve = actions.add_parser('serve')
     serve.add_argument('--host', default='127.0.0.1')
     serve.add_argument('--port', type=int, default=23461)
@@ -43,6 +46,10 @@ def main(argv=None):
             from .workload import demo
 
             answer = demo()
+        elif action == 'reproduce':
+            from .runbook import main as scenario
+
+            answer = scenario([arguments.scenario])
         elif action == 'bench':
             from .workload import benchmark
 

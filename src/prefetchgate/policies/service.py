@@ -2,7 +2,7 @@
 from ..catalog.service import enrolled
 from ..pairfit.service import card_for
 from ..wire import Rejected, lookup, name, number, shape, unique_names
-from .compile import compare_orders, compatibility, rule_ref, requests_for, rule_value, rules_for, select, signed, verify_rule
+from .compile import compare_orders, compatibility, evidence, rule_ref, requests_for, rule_value, rules_for, select, signed, verify_rule
 from .contracts import fitted, key, manual, validate_selection
 
 
@@ -12,8 +12,30 @@ def commission(state, body):
     source = card_for(state, run, card)
     if source['seal'] != group['frozen']:
         raise Rejected('training-source-stale')
-    selection = select(source, strategy)
-    return signed(state, rule_value(run, source['seal'], label, card, strategy, selection))
+    chosen = select(source, strategy)
+    return signed(state, rule_value(run, source['seal'], label, card, strategy, chosen,
+                                    evidence(source, chosen)))
+
+
+def deploy(state, body):
+    """Normal production admission without a caller-supplied ``policy``.
+
+    Signs the card with the built-in ``adaptive`` commitment: keep one head
+    that qualifies on every profile it serves when that is possible (a single
+    rule page), otherwise take the per-profile optimum (may occupy several
+    rule pages).  Existing ``static``/``per-profile``/``manual`` stay intact.
+    """
+    shape(body, ['run', 'card', 'rule'])
+    run = name(body['run'], 'run')
+    card = name(body['card'], 'card')
+    label = name(body['rule'], 'rule')
+    group = enrolled(state, run)
+    source = card_for(state, run, card)
+    if source['seal'] != group['frozen']:
+        raise Rejected('training-source-stale')
+    chosen = select(source, 'adaptive')
+    return signed(state, rule_value(run, source['seal'], label, card, 'adaptive', chosen,
+                                    evidence(source, chosen)))
 
 
 def commission_manual(state, body):
@@ -51,7 +73,9 @@ def impact(state, body):
     heads = {head: [] for head in rule['rule_pages']}
     for key, request in sorted(group['requests'].items()):
         heads[rule['selection'][request['profile']]].append(key)
-    return {'rule': rule['rule'], 'pages': rule['rule_pages'], 'head_requests': heads}
+    return {'rule': rule['rule'], 'pages': rule['rule_pages'], 'head_requests': heads,
+            'support': (rule.get('evidence') or {}).get('profiles', {}),
+            'pooled': (rule.get('evidence') or {}).get('pooled', {})}
 
 
 def interchange(state, body):

@@ -1,4 +1,10 @@
-"""Weighted rank comparisons for each set of rows observed in one microbatch."""
+"""Exact weighted pair comparisons over all eligible identities of one profile.
+
+Identities are calibrated once per run and may arrive through any number of
+collector shards.  Pair support therefore spans the whole profile, never a
+single shard: the weighted counts must not depend on how the same rows were
+partitioned, reordered, overlapped or truncated.
+"""
 from collections import defaultdict
 
 from ..samples.service import admissible
@@ -31,13 +37,19 @@ class ScoreWeights:
 
 
 def weighted_order(rows, head):
+    """Compare every eligible pair once, weighted by the product of row weights.
+
+    Rows are visited by ascending observed benefit so that the index only ever
+    holds strictly lower-benefit rows.  Candidate score ties between different
+    benefits earn half credit; benefit ties never vote on order.
+    """
     buckets = defaultdict(list)
     for row in rows:
         buckets[row['actual']].append((row['scores'][head], row['weight']))
     scores = ScoreWeights(score for bucket in buckets.values() for score, _ in bucket)
     earlier = concordant = discordant = score_ties = target_ties = 0
-    for key in sorted(buckets):
-        levels = buckets[key]
+    for benefit in sorted(buckets):
+        levels = buckets[benefit]
         represented = 0
         for score, weight in levels:
             left, equal = scores.left_equal(score)
@@ -52,22 +64,16 @@ def weighted_order(rows, head):
     return Tally(concordant, discordant, score_ties, target_ties)
 
 
-def groups_of(rows):
-    grouped = defaultdict(list)
-    for row in rows:
-        if admissible(row):
-            grouped[row['profile']].append(row)
-    return grouped
+def eligible(rows):
+    return [row for row in rows if admissible(row)]
+
+
+def profile_votes(group, profile):
+    """One tally per head for a profile using the deduplicated identity store."""
+    rows = eligible(row for row in group['rows'].values() if row['profile'] == profile)
+    return {head: weighted_order(rows, head) for head in group['schema']['heads']}
 
 
 def shard_votes(group):
-    result = {profile: {head: Tally() for head in group['schema']['heads']}
-              for profile in group['schema']['profiles']}
-    counted = set()
-    for _, receipt in sorted(group['arrivals'].items()):
-        keys = [key for key in receipt['ids'] if key not in counted]
-        counted.update(keys)
-        for profile, rows in groups_of(group['rows'][key] for key in keys).items():
-            for head in result[profile]:
-                result[profile][head] += weighted_order(rows, head)
-    return result
+    """Aggregate across every collector while keeping each profile separate."""
+    return {profile: profile_votes(group, profile) for profile in group['schema']['profiles']}

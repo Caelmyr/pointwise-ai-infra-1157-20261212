@@ -4,8 +4,9 @@ from ..wire import Rejected, digest, lookup
 
 def make(configuration):
     return {'configuration': configuration, 'revision': 1, 'backing': configuration['backing'].copy(),
-            'mapping': configuration['mapping'].copy(), 'moves': {}, 'ready': {}, 'fills': [],
-            'loaded': [], 'session': None, 'requests': {}, 'events': {}}
+            'images': configuration['backing'].copy(), 'mapping': configuration['mapping'].copy(),
+            'moves': {}, 'ready': {}, 'fills': [], 'loaded': [], 'session': None,
+            'requests': {}, 'events': {}}
 
 
 def station(state, identity):
@@ -15,6 +16,15 @@ def station(state, identity):
 def coordinate(host, logical):
     uid = lookup(host['mapping'], logical, 'logical')
     return {'logical': logical, 'physical': uid, 'revision': host['revision']}
+
+
+def snapshot(host, physical):
+    """Bytes this physical UID holds at the current map revision.
+
+    A split freezes the shared page's old image under the original UID so the
+    new physical identity can never inherit edits made after the split.
+    """
+    return lookup(host['images'], physical, 'physical')
 
 
 def move(host, change):
@@ -34,6 +44,7 @@ def move(host, change):
     if new in host['backing']:
         raise Rejected('physical-uid-already-used', physical=new)
     host['backing'][new] = change['hex']
+    host['images'][new] = change['hex']
     host['mapping'][change['logical']] = new
     host['revision'] += 1
     record = {'event': operation, 'host': change['host'], 'revision': host['revision'],

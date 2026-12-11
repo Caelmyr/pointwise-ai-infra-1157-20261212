@@ -3,18 +3,23 @@ from ..pairfit.service import rank, threshold
 from ..wire import Rejected, digest, lookup
 
 
-def select(card, policy):
-    profiles = card['profile_metrics']
-    if policy == 'static':
-        eligible = [(head, detail) for head, detail in card['total'].items() if detail['all_eligible']]
-        if not eligible:
-            raise Rejected('no-static-head')
-        head = rank(eligible)[0][0]
-        return {profile: head for profile in profiles}
+def qualified(metrics, limits):
+    return [(head, detail) for head, detail in metrics.items() if threshold(detail, limits)]
+
+
+def choose_static(card):
+    """One head for every profile: best pooled agreement among eligible heads."""
+    eligible = [(head, detail) for head, detail in card['total'].items() if detail['all_eligible']]
+    if not eligible:
+        raise Rejected('no-static-head')
+    return rank(eligible)[0][0]
+
+
+def choose_per_profile(card):
     selected = {}
     unsupported = []
-    for profile, metrics in sorted(profiles.items()):
-        eligible = [(head, detail) for head, detail in metrics.items() if threshold(detail, card['limits'])]
+    for profile, metrics in sorted(card['profile_metrics'].items()):
+        eligible = qualified(metrics, card['limits'])
         if eligible:
             selected[profile] = rank(eligible)[0][0]
         else:
@@ -24,9 +29,54 @@ def select(card, policy):
     return selected
 
 
-def rule_value(run, seal, label, card, policy, selection):
+def select(card, policy):
+    """Resolve a signing strategy.
+
+    ``static``        -- one head, highest pooled agreement, eligible everywhere.
+    ``per-profile``   -- best eligible head inside each profile (may stamp
+                         several rule pages).
+    ``adaptive``      -- the normal admission default: collapse to a single
+                         qualifying head when one serves every profile (saving
+                         rule pages), otherwise take the per-profile optimum.
+    """
+    if policy == 'static':
+        head = choose_static(card)
+        return {profile: head for profile in card['profile_metrics']}
+    best = choose_per_profile(card)
+    if policy == 'per-profile':
+        return best
+    if len(set(best.values())) == 1:
+        return best
+    try:
+        head = choose_static(card)
+    except Rejected:
+        return best
+    return {profile: head for profile in card['profile_metrics']}
+
+
+def evidence(card, selection):
+    """Per-profile comparable support, score and eligibility for each pick."""
+    limits = card['limits']
+    rows = {}
+    for profile, head in sorted(selection.items()):
+        detail = card['profile_metrics'][profile][head]
+        rows[profile] = {'head': head, 'comparable': detail['comparable'],
+                         'support': detail.get('support', detail['comparable']),
+                         'agreement': detail['agreement'], 'score': detail.get('score', detail['agreement']),
+                         'eligible': threshold(detail, limits)}
+    pooled = {}
+    for head in sorted(set(selection.values())):
+        detail = card['total'][head]
+        pooled[head] = {'comparable': detail['comparable'], 'agreement': detail['agreement'],
+                        'score': detail.get('score', detail['agreement'])}
+    return {'profiles': rows, 'pooled': pooled}
+
+
+def rule_value(run, seal, label, card, policy, selection, evidence=None):
     assembled = {'rule': label, 'run': run, 'seal': seal, 'card': card, 'policy': policy,
                  'selection': selection, 'rule_pages': sorted(set(selection.values()))}
+    if evidence is not None:
+        assembled['evidence'] = evidence
     return {**assembled, 'signature': digest(assembled)}
 
 

@@ -1,4 +1,5 @@
 """Model rule residency and deterministic DMA trace for actual cache operations."""
+from ..topology.mapbook import snapshot
 from ..wire import Rejected, lookup
 
 
@@ -15,9 +16,17 @@ def hit(host, physical):
 
 
 def transfer(host, physical, reason):
+    """Fill a physical page at most once for the whole host session.
+
+    A resident page is already an exact copy of its immutable backing UID, so a
+    second logical alias that resolves to the same page shares that transfer:
+    no new DMA is attempted and no budget is debited.
+    """
+    if physical in host['ready']:
+        return {'shared': True, **host['ready'][physical]}
     if capacity(host) <= 0:
         return None
-    payload = lookup(host['backing'], physical, 'physical')
+    payload = snapshot(host, physical)
     entry = {'physical': physical, 'hex': payload, 'dma': len(host['fills']) + 1,
              'reason': reason, 'map_revision': host['revision']}
     host['fills'].append(entry)
@@ -78,7 +87,7 @@ def transfer_totals(host, reason):
 def validate_resident(host, physical):
     latest = page_entry(host, physical)
     origin = find_origin(host, latest['dma'])
-    image = lookup(host['backing'], physical, 'physical')
+    image = snapshot(host, physical)
     if origin != latest or image != latest['hex']:
         raise Rejected('stale-cache-image', physical=physical)
     return latest

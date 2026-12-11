@@ -24,7 +24,9 @@ class Tally:
         accuracy = Fraction(2 * self.concordant + self.score_ties, 2 * self.comparable) if self.comparable else None
         return dict(concordant=self.concordant, discordant=self.discordant,
                     score_ties=self.score_ties, target_ties=self.target_ties, comparable=self.comparable,
-                    agreement=[accuracy.numerator, accuracy.denominator] if accuracy is not None else None)
+                    support=self.comparable,
+                    agreement=[accuracy.numerator, accuracy.denominator] if accuracy is not None else None,
+                    score=[accuracy.numerator, accuracy.denominator] if accuracy is not None else None)
 
 
 def fit_request(body):

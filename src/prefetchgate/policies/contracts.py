@@ -1,11 +1,13 @@
 """A route may carry one head for everyone or one head per profile."""
 from ..wire import Rejected, name, shape
 
+POLICIES = {'static', 'per-profile', 'adaptive'}
+
 
 def fitted(body):
-    shape(body, ['run', 'card', 'rule', 'policy'])
-    policy = name(body['policy'], 'policy')
-    if policy not in {'static', 'per-profile'}:
+    shape(body, ['run', 'card', 'rule'], ['policy'])
+    policy = name(body.get('policy', 'adaptive'), 'policy')
+    if policy not in POLICIES:
         raise Rejected('unknown-policy', policy=policy)
     return name(body['run'], 'run'), name(body['card'], 'card'), name(body['rule'], 'rule'), policy
 
